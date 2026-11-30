@@ -142,6 +142,18 @@ def test_each_language_matches_renamed_locals(tmp_path):
         "right.rs": RUST_RIGHT,
         "left.kt": KOTLIN_LEFT,
         "right.kt": KOTLIN_RIGHT,
+        "left.swift": """\
+func alpha(xs: [Int]) -> [Int] {
+    let ys = filter(xs, odd)
+    return map(ys, inc)
+}
+""",
+        "right.swift": """\
+func beta(items: [Int]) -> [Int] {
+    let kept = filter(items, even)
+    return map(kept, dec)
+}
+""",
     }
     for name, source in samples.items():
         write_source(tmp_path, name, source)
@@ -149,7 +161,7 @@ def test_each_language_matches_renamed_locals(tmp_path):
     by_language = {}
     for item in found:
         by_language.setdefault(item.language, []).append(item)
-    assert set(by_language) == {"java", "go", "python", "typescript", "rust", "kotlin"}
+    assert set(by_language) == {"java", "go", "python", "typescript", "rust", "kotlin", "swift"}
     assert [(item.left.file, item.right.file) for item in by_language["typescript"]] == [
         ("left.ts", "right.ts"),
         ("left.tsx", "right.tsx"),
@@ -260,6 +272,7 @@ def _suffix(language: str) -> str:
         "java": "java",
         "typescript": "ts",
         "kotlin": "kt",
+        "swift": "swift",
     }[language]
 
 
@@ -343,6 +356,18 @@ fun beta(items: List<Int>): Int {
     return (len)(items.total)
 }
 """,
+        "left.swift": """\
+func alpha(xs: Order) -> Int {
+    let ys = xs.filter(odd)
+    return xs.total
+}
+""",
+        "right.swift": """\
+func beta(items: Order) -> Int {
+    let kept = items.filter(even)
+    return items.count
+}
+""",
     }
     for name, source in samples.items():
         write_source(tmp_path, name, source)
@@ -350,7 +375,7 @@ fun beta(items: List<Int>): Int {
     by_language = {}
     for item in found:
         by_language.setdefault(item.language, []).append(item)
-    assert set(by_language) == {"python", "go", "rust", "java", "typescript", "kotlin"}
+    assert set(by_language) == {"python", "go", "rust", "java", "typescript", "kotlin", "swift"}
     for language, group in by_language.items():
         assert [(item.left.file, item.right.file, item.score) for item in group] == [
             (f"left.{_suffix(language)}", f"right.{_suffix(language)}", 1.0)

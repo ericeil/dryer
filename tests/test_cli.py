@@ -32,6 +32,7 @@ def test_language_detection():
     assert language_of("src/dryer/cli.py") == "python"
     assert language_of("src/App.kt") == "kotlin"
     assert language_of("build.gradle.kts") == "kotlin"
+    assert language_of("Sources/App.swift") == "swift"
     assert language_of("types.d.ts") is None
     assert language_of("notes.md") is None
 
@@ -42,6 +43,8 @@ def test_help_does_not_scan(capsys):
     assert "Usage: dryer" in out
     assert "__pycache__" in out
     assert ".test.cts" in out
+    assert "Swift (.swift)" in out
+    assert "*Tests.swift" in out
     assert "--threshold" in out
     assert "--include-tests" in out
 
@@ -176,10 +179,13 @@ def test_names_that_are_tests():
         "pkg/foo_test.py",
         "pkg/test_foo.py",
         "tests/app.py",
+        "Sources/HiddenTests.swift",
+        "Tests/App.swift",
     ]
     for name in names:
         assert is_test_file(name), name
     assert not is_test_file("src/app.py")
+    assert not is_test_file("src/App.swift")
 
 
 def _init_repo(path: Path) -> None:
@@ -335,6 +341,14 @@ def test_changed_source_skips_unknown_and_test_files(tmp_path):
     assert _tracked_source(tmp_path / "target" / "app.py") is False
 
 
+def test_a_file_outside_the_project_root_is_not_source(tmp_path):
+    outside = tmp_path / "outside.py"
+    outside.write_text("x = 1\n", encoding="utf-8")
+    root = tmp_path / "project"
+    root.mkdir()
+    assert _tracked_source(outside, root) is False
+
+
 def test_include_tests_brings_back_every_test_exclusion(tmp_path):
     names = [
         "pkg/foo_test.go",
@@ -361,6 +375,9 @@ def test_include_tests_brings_back_every_test_exclusion(tmp_path):
         "specs/demo.py",
         "web/__tests__/a.ts",
         "src/main/FooTest.kt",
+        "src/App.swift",
+        "Sources/HiddenTests.swift",
+        "Tests/App.swift",
         "src/app.py",
         "target/app.py",
         "src/testdata/fixture.py",
@@ -368,7 +385,7 @@ def test_include_tests_brings_back_every_test_exclusion(tmp_path):
     for name in names:
         write_source(tmp_path, name, "x = 1\n")
     default = [path.relative_to(tmp_path).as_posix() for path in iter_source_files([tmp_path])]
-    assert default == ["src/app.py", "src/main/FooTest.kt"]
+    assert default == ["src/App.swift", "src/app.py", "src/main/FooTest.kt"]
     included = [
         path.relative_to(tmp_path).as_posix()
         for path in iter_source_files([tmp_path], include_tests=True)
