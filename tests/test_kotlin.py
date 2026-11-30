@@ -272,7 +272,10 @@ fun shift(by: Int) = when {
     assert prepared.count("\n") == source.count("\n")
     assert "where T : Any" in prepared
     assert "by < 0 ->" in prepared
-    assert ";where.mapIndexedNotNull" in prepared
+    # The semicolon is inserted only when it removes a parse error. This
+    # statement parses, so the line stays as written.
+    assert "    where.mapIndexedNotNull" in prepared
+    assert ";where.mapIndexedNotNull" not in prepared
     assert "i<(out).size" in prepared
     entries, warning = entries_in_source("kotlin", source, "Repairs.kt", "Repairs.kt")
     assert warning is None
